@@ -9,8 +9,9 @@ resource "aws_internet_gateway" "gw" {
 }
 
 # Data source para obtener zonas en París
-data "aws_availability_zones" "available" { state = "available" }
-
+data "aws_availability_zones" "available" {
+  state = "available"
+}
 # Subnets Públicas
 resource "aws_subnet" "public" {
   count                   = 2
@@ -38,22 +39,38 @@ resource "aws_route_table_association" "a" {
 resource "aws_security_group" "alb_sg" {
   name        = "weekly-alb-sg"
   vpc_id      = aws_vpc.main.id
+  
   ingress {
-    from_port = 80; to_port = 80; protocol = "tcp"; cidr_blocks = ["0.0.0.0/0"]
+    from_port   = 80
+    to_port     = 80
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
   }
+  
   egress {
-    from_port = 0; to_port = 0; protocol = "-1"; cidr_blocks = ["0.0.0.0/0"]
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
   }
 }
 
 resource "aws_security_group" "ec2_sg" {
   name        = "weekly-ec2-sg"
   vpc_id      = aws_vpc.main.id
+  
   ingress {
-    from_port = 80; to_port = 80; protocol = "tcp"; security_groups = [aws_security_group.alb_sg.id]
+    from_port       = 80
+    to_port         = 80
+    protocol        = "tcp"
+    security_groups = [aws_security_group.alb_sg.id]
   }
+  
   egress {
-    from_port = 0; to_port = 0; protocol = "-1"; cidr_blocks = ["0.0.0.0/0"]
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
   }
 }
 
@@ -68,14 +85,19 @@ resource "aws_lb" "app_lb" {
 
 resource "aws_lb_target_group" "tg" {
   name     = "weekly-tg"
-  port     = 80; protocol = "HTTP"; vpc_id = aws_vpc.main.id
+  port     = 80
+  protocol = "HTTP"
+  vpc_id   = aws_vpc.main.id
 }
 
 resource "aws_lb_listener" "front_end" {
   load_balancer_arn = aws_lb.app_lb.arn
-  port              = "80"; protocol = "HTTP"
+  port              = "80"
+  protocol          = "HTTP"
+
   default_action {
-    type = "forward"; target_group_arn = aws_lb_target_group.tg.arn
+    type             = "forward"
+    target_group_arn = aws_lb_target_group.tg.arn
   }
 }
 
@@ -88,7 +110,6 @@ resource "aws_instance" "web" {
   subnet_id              = aws_subnet.public[each.value.subnet_index].id
   vpc_security_group_ids = [aws_security_group.ec2_sg.id]
 
-  # User data para ver que funciona
   user_data = <<-EOF
               #!/bin/bash
               yum update -y
