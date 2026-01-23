@@ -1,4 +1,5 @@
-output "alb_dns_name" {
-  description = "DNS público del Balanceador de Carga"
-  value       = aws_lb.app_lb.dns_name
+output "alb_dns_url" {
+  description = "URL pública del Balanceador de Carga"
+  # Accedemos al output del módulo loadbalancer
+  value       = "http://${module.loadbalancer.alb_dns_name}"
 }
