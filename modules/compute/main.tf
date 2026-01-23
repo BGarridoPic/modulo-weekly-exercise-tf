@@ -26,15 +26,26 @@ resource "aws_instance" "web" {
   subnet_id              = var.subnet_ids[each.value.subnet_index]
   vpc_security_group_ids = [aws_security_group.ec2_sg.id]
 
-  # Nota: Yum solo funciona en Amazon Linux/CentOS. 
-  # Si usas Ubuntu, este script fallará.
+  # --- Script Híbrido Amazon Linux + Ubuntu ---
   user_data = <<-EOF
               #!/bin/bash
-              yum update -y
-              yum install -y httpd
-              systemctl start httpd
-              systemctl enable httpd
-              echo "Hola desde ${each.key} en Paris" > /var/www/html/index.html
+              
+              # 1. Si es Amazon Linux (usa yum)
+              if command -v yum &> /dev/null; then
+                yum update -y
+                yum install -y httpd
+                systemctl start httpd
+                systemctl enable httpd
+                echo "Hola desde ${each.key} (Amazon Linux)" > /var/www/html/index.html
+              
+              # 2. Si es Ubuntu (usa apt-get)
+              elif command -v apt-get &> /dev/null; then
+                apt-get update -y
+                apt-get install -y apache2
+                systemctl start apache2
+                systemctl enable apache2
+                echo "Hola desde ${each.key} (Ubuntu)" > /var/www/html/index.html
+              fi
               EOF
   
   tags = { Name = "vm-${each.key}" }
